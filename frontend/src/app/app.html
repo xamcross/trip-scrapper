@@ -1,0 +1,31 @@
+<div class="layout">
+  <header class="site-header" role="banner">
+    <div class="site-header__inner">
+      <a href="/" class="site-header__brand" aria-label="TripScrapper home">
+        <span class="site-header__logo" aria-hidden="true">✈</span>
+        <span class="site-header__name">TripScrapper</span>
+      </a>
+      <p class="site-header__tagline">Discounted weekend getaways across Europe</p>
+    </div>
+  </header>
+
+  <main class="layout__main" id="main-content">
+    <div class="layout__container">
+      <app-filter-bar
+        [facets]="facets()"
+        (filtersChange)="onFiltersChange($event)"
+      />
+
+      <app-deal-list
+        [pagedDeals]="pagedDeals()"
+        [facets]="facets()"
+        [loading]="loading()"
+        [error]="error()"
+        (pageChange)="onPageChange($event)"
+        (retry)="onRetry()"
+      />
+    </div>
+  </main>
+
+  <app-footer />
+</div>

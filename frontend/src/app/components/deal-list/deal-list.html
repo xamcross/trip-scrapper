@@ -1,0 +1,125 @@
+<section class="deal-list" aria-label="Deals">
+
+  <!-- Last updated banner -->
+  @if (lastUpdated) {
+    <p class="deal-list__last-updated" role="status">
+      Last updated {{ formatLastUpdated(lastUpdated) }}
+    </p>
+  }
+
+  <!-- Loading skeleton -->
+  @if (loading()) {
+    <div class="deal-list__grid" aria-busy="true" aria-label="Loading deals">
+      @for (item of [1,2,3,4,5,6,7,8]; track item) {
+        <div class="deal-list__skeleton" aria-hidden="true">
+          <div class="deal-list__skeleton-line deal-list__skeleton-line--short"></div>
+          <div class="deal-list__skeleton-line"></div>
+          <div class="deal-list__skeleton-line deal-list__skeleton-line--medium"></div>
+          <div class="deal-list__skeleton-line deal-list__skeleton-line--price"></div>
+          <div class="deal-list__skeleton-cta"></div>
+        </div>
+      }
+    </div>
+    <p class="visually-hidden" aria-live="polite">Loading deals, please wait.</p>
+  }
+
+  <!-- Error state -->
+  @if (!loading() && error()) {
+    <div class="deal-list__error" role="alert">
+      <p class="deal-list__error-msg">{{ error() }}</p>
+      <button
+        type="button"
+        class="deal-list__retry-btn"
+        (click)="onRetry()"
+      >
+        Try again
+      </button>
+    </div>
+  }
+
+  <!-- Empty state -->
+  @if (!loading() && !error() && deals.length === 0 && pagedDeals() !== null) {
+    <div class="deal-list__empty" role="status">
+      <p class="deal-list__empty-msg">No deals match your filters right now.</p>
+      <p class="deal-list__empty-hint">Try widening your date range or removing destination filters.</p>
+    </div>
+  }
+
+  <!-- Deal grid -->
+  @if (!loading() && !error() && deals.length > 0) {
+    <p class="deal-list__count" aria-live="polite">
+      Showing {{ deals.length }} of {{ totalElements }} deals
+    </p>
+
+    <ul class="deal-list__grid" role="list">
+      @for (deal of deals; track deal.id) {
+        <li role="listitem">
+          <app-deal-card [deal]="deal" />
+        </li>
+      }
+    </ul>
+
+    <!-- Pagination -->
+    @if (totalPages > 1) {
+      <nav class="deal-list__pagination" aria-label="Pagination">
+        <button
+          type="button"
+          class="deal-list__page-btn"
+          [disabled]="currentPage === 0"
+          (click)="goToPage(currentPage - 1)"
+          aria-label="Previous page"
+        >
+          &lsaquo;
+        </button>
+
+        @if (pageNumbers[0] > 0) {
+          <button
+            type="button"
+            class="deal-list__page-btn"
+            (click)="goToPage(0)"
+            aria-label="Page 1"
+          >1</button>
+          @if (pageNumbers[0] > 1) {
+            <span class="deal-list__page-ellipsis" aria-hidden="true">&hellip;</span>
+          }
+        }
+
+        @for (p of pageNumbers; track p) {
+          <button
+            type="button"
+            class="deal-list__page-btn"
+            [class.deal-list__page-btn--active]="p === currentPage"
+            [attr.aria-current]="p === currentPage ? 'page' : null"
+            (click)="goToPage(p)"
+            [attr.aria-label]="'Page ' + (p + 1)"
+          >
+            {{ p + 1 }}
+          </button>
+        }
+
+        @if (pageNumbers[pageNumbers.length - 1] < totalPages - 1) {
+          @if (pageNumbers[pageNumbers.length - 1] < totalPages - 2) {
+            <span class="deal-list__page-ellipsis" aria-hidden="true">&hellip;</span>
+          }
+          <button
+            type="button"
+            class="deal-list__page-btn"
+            (click)="goToPage(totalPages - 1)"
+            [attr.aria-label]="'Page ' + totalPages"
+          >{{ totalPages }}</button>
+        }
+
+        <button
+          type="button"
+          class="deal-list__page-btn"
+          [disabled]="currentPage === totalPages - 1"
+          (click)="goToPage(currentPage + 1)"
+          aria-label="Next page"
+        >
+          &rsaquo;
+        </button>
+      </nav>
+    }
+  }
+
+</section>

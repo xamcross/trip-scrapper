@@ -1,0 +1,40 @@
+<article class="deal-card" [attr.aria-label]="deal().propertyName + ' in ' + deal().destinationName">
+  <div class="deal-card__header">
+    <span class="deal-card__destination">
+      {{ deal().destinationName }}, {{ deal().country }}
+    </span>
+    @if (deal().discountPct > 0) {
+      <span class="deal-card__badge" aria-label="{{ deal().discountPct }}% discount">
+        -{{ deal().discountPct }}%
+      </span>
+    }
+  </div>
+
+  <h3 class="deal-card__property">{{ deal().propertyName }}</h3>
+
+  <p class="deal-card__dates">
+    <time [attr.datetime]="deal().checkIn">{{ deal().checkIn }}</time>
+    &ndash;
+    <time [attr.datetime]="deal().checkOut">{{ deal().checkOut }}</time>
+    <span class="deal-card__nights">({{ deal().nights }} nights)</span>
+  </p>
+
+  <div class="deal-card__pricing">
+    <span class="deal-card__price">{{ deal().priceCents | centsToEuros }}</span>
+    @if (deal().originalPriceCents > deal().priceCents) {
+      <span class="deal-card__original-price" aria-label="Original price {{ deal().originalPriceCents | centsToEuros }}">
+        <s>{{ deal().originalPriceCents | centsToEuros }}</s>
+      </span>
+    }
+  </div>
+
+  <a
+    class="deal-card__cta"
+    [href]="deal().bookingUrl"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="View {{ deal().propertyName }} on Booking.com (opens in new tab)"
+  >
+    View on Booking.com
+  </a>
+</article>

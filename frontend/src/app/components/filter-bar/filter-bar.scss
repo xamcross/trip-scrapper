@@ -1,0 +1,174 @@
+:host {
+  display: block;
+}
+
+.filter-bar {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+
+  &__form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    align-items: flex-end;
+  }
+
+  &__group {
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+
+    &--sort {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+
+    &--destinations {
+      flex: 1 1 100%;
+    }
+  }
+
+  &__group-label,
+  &__label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 0.375rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  &__row {
+    display: flex;
+    gap: 0.625rem;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    .filter-bar__label {
+      text-transform: none;
+      font-size: 0.75rem;
+    }
+  }
+
+  &__input,
+  &__select {
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    background: var(--input-bg);
+    color: var(--text-primary);
+    line-height: 1.4;
+    outline: none;
+    transition: border-color 0.15s ease;
+
+    &:focus {
+      border-color: var(--focus-ring);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring) 25%, transparent);
+    }
+  }
+
+  &__input[type='date'] {
+    min-width: 9rem;
+  }
+
+  &__input[type='number'] {
+    width: 7rem;
+  }
+
+  &__select {
+    min-width: 11rem;
+    cursor: pointer;
+  }
+
+  &__dest-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+  }
+
+  &__dest-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    background: var(--chip-bg);
+    color: var(--text-primary);
+
+    &:hover {
+      border-color: var(--focus-ring);
+      background: color-mix(in srgb, var(--focus-ring) 8%, transparent);
+    }
+
+    &--active {
+      background: var(--focus-ring);
+      border-color: var(--focus-ring);
+      color: #fff;
+    }
+  }
+
+  &__dest-checkbox {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.625rem;
+    align-items: center;
+    margin-top: auto;
+  }
+
+  &__btn {
+    padding: 0.5625rem 1.25rem;
+    border: none;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    &--primary {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+
+      &:hover {
+        background: var(--cta-bg-hover);
+      }
+    }
+
+    &--secondary {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+
+      &:hover {
+        background: color-mix(in srgb, var(--text-secondary) 8%, transparent);
+      }
+    }
+  }
+}

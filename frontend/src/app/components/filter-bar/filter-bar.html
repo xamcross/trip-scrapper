@@ -1,0 +1,130 @@
+<section class="filter-bar" aria-label="Deal filters">
+  <form class="filter-bar__form" (ngSubmit)="applyFilters()" role="search">
+
+    <!-- Date range -->
+    <fieldset class="filter-bar__group">
+      <legend class="filter-bar__group-label">Check-in dates</legend>
+      <div class="filter-bar__row">
+        <div class="filter-bar__field">
+          <label class="filter-bar__label" for="dateFrom">From</label>
+          <input
+            id="dateFrom"
+            class="filter-bar__input"
+            type="date"
+            [ngModel]="dateFrom()"
+            (ngModelChange)="dateFrom.set($event)"
+            name="dateFrom"
+            [attr.min]="facets()?.dateRange?.from"
+            [attr.max]="facets()?.dateRange?.to"
+            aria-label="Check-in from date"
+          />
+        </div>
+        <div class="filter-bar__field">
+          <label class="filter-bar__label" for="dateTo">To</label>
+          <input
+            id="dateTo"
+            class="filter-bar__input"
+            type="date"
+            [ngModel]="dateTo()"
+            (ngModelChange)="dateTo.set($event)"
+            name="dateTo"
+            [attr.min]="facets()?.dateRange?.from"
+            [attr.max]="facets()?.dateRange?.to"
+            aria-label="Check-in to date"
+          />
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Price range -->
+    <fieldset class="filter-bar__group">
+      <legend class="filter-bar__group-label">Price range (€)</legend>
+      <div class="filter-bar__row">
+        <div class="filter-bar__field">
+          <label class="filter-bar__label" for="priceMin">Min €</label>
+          <input
+            id="priceMin"
+            class="filter-bar__input"
+            type="number"
+            min="0"
+            [ngModel]="priceMinEuros()"
+            (ngModelChange)="priceMinEuros.set($event)"
+            name="priceMin"
+            placeholder="Any"
+            aria-label="Minimum price in euros"
+          />
+        </div>
+        <div class="filter-bar__field">
+          <label class="filter-bar__label" for="priceMax">Max €</label>
+          <input
+            id="priceMax"
+            class="filter-bar__input"
+            type="number"
+            min="0"
+            [ngModel]="priceMaxEuros()"
+            (ngModelChange)="priceMaxEuros.set($event)"
+            name="priceMax"
+            placeholder="Any"
+            aria-label="Maximum price in euros"
+          />
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Sort -->
+    <div class="filter-bar__group filter-bar__group--sort">
+      <label class="filter-bar__label" for="sortSelect">Sort by</label>
+      <select
+        id="sortSelect"
+        class="filter-bar__select"
+        [ngModel]="sort()"
+        (ngModelChange)="sort.set($event)"
+        name="sort"
+        aria-label="Sort deals by"
+      >
+        @for (opt of sortOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+
+    <!-- Destinations -->
+    @if (facets()?.destinations?.length) {
+      <fieldset class="filter-bar__group filter-bar__group--destinations">
+        <legend class="filter-bar__group-label">Destinations</legend>
+        <div class="filter-bar__dest-grid" role="group">
+          @for (dest of facets()!.destinations; track dest.id) {
+            <label
+              class="filter-bar__dest-chip"
+              [class.filter-bar__dest-chip--active]="isDestSelected(dest.id)"
+            >
+              <input
+                type="checkbox"
+                class="filter-bar__dest-checkbox"
+                [checked]="isDestSelected(dest.id)"
+                (change)="toggleDestination(dest.id)"
+                [attr.aria-label]="dest.name + ', ' + dest.country"
+              />
+              {{ dest.name }}
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+
+    <!-- Actions -->
+    <div class="filter-bar__actions">
+      <button type="submit" class="filter-bar__btn filter-bar__btn--primary">
+        Search
+      </button>
+      <button
+        type="button"
+        class="filter-bar__btn filter-bar__btn--secondary"
+        (click)="resetFilters()"
+      >
+        Reset
+      </button>
+    </div>
+
+  </form>
+</section>

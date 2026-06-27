@@ -1,0 +1,25 @@
+/* TripScrapper global styles (mobile-first, no external CSS framework) */
+:root {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --color-brand: #0c63e4; --color-brand-dark: #0a52c5;
+  --bg: #f5f7fa; --card-bg: #ffffff; --header-bg: #ffffff; --footer-bg: #f0f2f5; --input-bg: #ffffff; --chip-bg: #f0f2f5; --skeleton-bg: #e2e8f0;
+  --text-primary: #1a202c; --text-secondary: #4a5568; --border-color: #e2e8f0;
+  --focus-ring: var(--color-brand); --cta-bg: var(--color-brand); --cta-bg-hover: var(--color-brand-dark); --cta-text: #ffffff;
+  --price-color: #1a202c; --badge-bg: #d1fae5; --badge-text: #065f46; --error-color: #c53030;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-brand: #63a4ff; --color-brand-dark: #4d8fe0;
+    --bg: #0f1117; --card-bg: #1a1f2e; --header-bg: #141824; --footer-bg: #141824; --input-bg: #1a1f2e; --chip-bg: #252c3d; --skeleton-bg: #252c3d;
+    --text-primary: #f0f4ff; --text-secondary: #9aa5b4; --border-color: #2d3748;
+    --price-color: #f0f4ff; --badge-bg: #064e3b; --badge-text: #6ee7b7; --error-color: #fc8181;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { font-family: var(--font-sans); font-size: 16px; -webkit-font-smoothing: antialiased; background: var(--bg); color: var(--text-primary); scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; top: -3rem; left: 0; background: var(--cta-bg); color: var(--cta-text); padding: 0.5rem 1rem; z-index: 9999; border-radius: 0 0 0.5rem 0; font-weight: 600; text-decoration: none; }
+.skip-link:focus { top: 0; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+img, svg { max-width: 100%; display: block; }
