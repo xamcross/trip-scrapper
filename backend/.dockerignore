@@ -1,42 +1,14 @@
-# backend/.dockerignore
-# Applied when building with -f backend/Dockerfile from the repo root.
-# Only the backend/pom.xml and backend/src/** are needed in the build stage;
-# everything else is excluded to keep the build context small and avoid
-# accidentally copying secrets, IDE files, or build artefacts.
-
-# ---- Exclude everything by default, then whitelist what we need ----
-**
-
-# Allow the backend build inputs
-!backend/pom.xml
-!backend/src/**
-
-# ---- Belt-and-suspenders: always exclude these even if path globs are wide ----
-# IDE / editor
-**/.idea/
-**/.vscode/
-**/*.iml
-**/*.classpath
-**/*.project
-**/.settings/
-
-# Maven build output (never copy target/ into image)
-**/target/
-
-# Git
-**/.git/
-**/.gitignore
-**/.gitattributes
-
-# OS noise
-**/.DS_Store
-**/Thumbs.db
-
-# Secrets / env files
-**/.env
-**/.env.*
-**/secrets/
-
-# Node / frontend (not needed for backend build)
+# Build context = repo root. Exclude everything not needed to build the backend
+# jar (a blocklist avoids the deny-all/whitelist gotcha that can drop src/).
+.git/
+.github/
 **/node_modules/
+**/target/
 **/dist/
+**/.angular/
+frontend/
+infra/
+scripts/
+docs/
+*.md
+.gitignore

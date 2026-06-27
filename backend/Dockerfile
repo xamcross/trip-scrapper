@@ -56,7 +56,7 @@ USER appuser
 EXPOSE 8080
 
 # JVM flags:
-#   -XX:MaxRAMPercentage=75    — inside the container, use most of the cgroup
+#   -XX:MaxRAMPercentage=60    — inside the container, use most of the cgroup
 #                                limit (fly.toml pins to 512 MB).
 #   -XX:+UseSerialGC           — lowest overhead for a small, low-concurrency
 #                                API (virtual threads don't need G1 stop-the-
@@ -64,7 +64,7 @@ EXPOSE 8080
 #   -XX:+ExitOnOutOfMemoryError — crash fast rather than limp; fly will restart.
 #   -Djava.security.egd=...    — faster SecureRandom on Linux (Tomcat/TLS).
 ENTRYPOINT ["java", \
-  "-XX:MaxRAMPercentage=75", \
+  "-XX:MaxRAMPercentage=60", \
   "-XX:+UseSerialGC", \
   "-XX:+ExitOnOutOfMemoryError", \
   "-Djava.security.egd=file:/dev/./urandom", \
