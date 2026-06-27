@@ -1,0 +1,50 @@
+{
+  "destinationId": "paris",
+  "properties": [
+    {
+      "propertyName": "Hôtel Le Marais Example",
+      "amount": "189.00",
+      "originalAmount": "230.00",
+      "currency": "EUR",
+      "category": "GETAWAY",
+      "channel": "WEB",
+      "bookingPath": "/hotel/fr/le-marais-example.html"
+    },
+    {
+      "propertyName": "Montmartre Boutique Stay",
+      "amount": "150.00",
+      "originalAmount": "210.00",
+      "currency": "GBP",
+      "category": "GETAWAY",
+      "channel": "WEB",
+      "bookingPath": "/hotel/fr/montmartre-boutique.html"
+    },
+    {
+      "propertyName": "Latin Quarter Budget Inn",
+      "amount": "260.00",
+      "originalAmount": "300.00",
+      "currency": "USD",
+      "category": "GETAWAY",
+      "channel": "WEB",
+      "bookingPath": "/hotel/fr/latin-quarter-inn.html"
+    },
+    {
+      "propertyName": "Champs-Élysées No-Discount Palace",
+      "amount": "420.00",
+      "originalAmount": "425.00",
+      "currency": "EUR",
+      "category": "GETAWAY",
+      "channel": "WEB",
+      "bookingPath": "/hotel/fr/champs-elysees-palace.html"
+    },
+    {
+      "propertyName": "Bastille Non-Getaway Apartment",
+      "amount": "120.00",
+      "originalAmount": "200.00",
+      "currency": "EUR",
+      "category": "CITYBREAK",
+      "channel": "WEB",
+      "bookingPath": "/hotel/fr/bastille-apartment.html"
+    }
+  ]
+}

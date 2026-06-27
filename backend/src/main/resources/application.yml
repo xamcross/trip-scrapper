@@ -1,0 +1,94 @@
+spring:
+  application:
+    name: tripscrapper-backend
+
+  # Virtual threads (Project Loom) — low-overhead request handling for the read API.
+  threads:
+    virtual:
+      enabled: true
+
+  # Canonical timezone governs the daily run time, weekend-window generation,
+  # "check-in passed", and the UI's notion of "today" (BACKLOG §2).
+  jackson:
+    time-zone: Europe/Brussels
+
+  data:
+    mongodb:
+      # Connection string comes from the environment (no secrets in repo).
+      # Atlas pool caps belong IN the URI, e.g.
+      #   ...&maxPoolSize=5&minPoolSize=0&maxIdleTimeMS=60000
+      uri: ${MONGODB_URI:mongodb://localhost:27017/tripscrapper}
+      # The API must NOT build indexes; the scrape job / migration owns them
+      # (avoids two-writer index races — see infra/fly/README.md).
+      auto-index-creation: false
+
+  # Graceful shutdown — REQUIRED on fly.io; SIGTERM + kill_timeout alone do nothing
+  # without this (infra/fly/README.md).
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Expose ONLY health (unauthenticated) — the fly health check + probes.
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      # Liveness + readiness probes are exposed at
+      #   /actuator/health/liveness and /actuator/health/readiness.
+      probes:
+        enabled: true
+  # Mongo health indicator participates in the readiness group so the machine is
+  # only "ready" once the DB is reachable.
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# ----------------------------------------------------------------------------
+# Application-specific configuration (bound to typed @ConfigurationProperties).
+# ----------------------------------------------------------------------------
+tripscrapper:
+  # Canonical timezone (also used by the weekend-window generator).
+  timezone: Europe/Brussels
+  cors:
+    # Comma-separated allowed origins for the public read API. In prod this is
+    # the Cloudflare Pages origin(s); empty default = no cross-origin (safe).
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  weekend:
+    # Number of upcoming Fri->Sun windows to generate (rolling horizon).
+    horizon: 8
+  discount:
+    # Keep only deals with discountPct >= this threshold (percent).
+    min-pct: 10
+    # Category that qualifies as a "getaway" deal.
+    category: GETAWAY
+  deal:
+    # A deal is considered stale (TTL-removed) this many days after it was last
+    # seen by a scrape run. Drives the staleAfter TTL field.
+    stale-after-days: 3
+  scrape:
+    # Which DealSource adapter to use: "fixture" (bundled JSON, runs end-to-end
+    # now) or "bookingcom" (live adapter — stubbed pending TS-001).
+    source: fixture
+    # Mongo run-lock lease duration; a crashed run auto-releases after this.
+    lock-ttl-minutes: 30
+    # Per-request politeness delay (ms) used by live adapters. 0 for fixtures.
+    request-delay-ms: 0
+  scraperun:
+    # ScrapeRun documents are TTL-pruned this many days after they finish, so
+    # Atlas M0 never silently fills (BACKLOG §7 / TS-208).
+    retention-days: 30

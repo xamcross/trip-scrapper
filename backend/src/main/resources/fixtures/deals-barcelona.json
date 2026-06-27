@@ -1,0 +1,23 @@
+{
+  "destinationId": "barcelona",
+  "properties": [
+    {
+      "propertyName": "Gothic Quarter Design Hotel",
+      "amount": "165.00",
+      "originalAmount": "220.00",
+      "currency": "EUR",
+      "category": "GETAWAY",
+      "channel": "WEB",
+      "bookingPath": "/hotel/es/gothic-quarter-design.html"
+    },
+    {
+      "propertyName": "Eixample Rooftop Apartments",
+      "amount": "210.00",
+      "originalAmount": "280.00",
+      "currency": "CHF",
+      "category": "GETAWAY",
+      "channel": "WEB",
+      "bookingPath": "/hotel/es/eixample-rooftop.html"
+    }
+  ]
+}

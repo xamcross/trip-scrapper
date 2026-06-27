@@ -1,0 +1,26 @@
+# =============================================================================
+# scrape profile — daily ingestion job. Run with:
+#   java -jar app.jar --spring.profiles.active=scrape
+# Runs on the GitHub Actions runner (NOT on fly), writes to Atlas directly,
+# then exits with a status code. No HTTP server is started.
+# =============================================================================
+spring:
+  main:
+    # No web server in the scrape job — it's a batch ApplicationRunner.
+    web-application-type: none
+    # Let the runner exit cleanly after the runner completes.
+    banner-mode: "off"
+  data:
+    mongodb:
+      # The scrape job OWNS index creation (it runs the IndexInitializer). The
+      # API has auto-index-creation=false; here we still create indexes
+      # explicitly via the ApplicationRunner, so this stays false too — there is
+      # exactly one index writer (the IndexInitializer below).
+      auto-index-creation: false
+
+tripscrapper:
+  scrape:
+    # Override to "bookingcom" once TS-001 lands the live adapter. Default
+    # fixture source lets the full pipeline run end-to-end today.
+    source: ${SCRAPE_SOURCE:fixture}
+    request-delay-ms: ${SCRAPE_REQUEST_DELAY_MS:0}

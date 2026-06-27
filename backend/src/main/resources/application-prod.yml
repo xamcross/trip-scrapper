@@ -1,0 +1,37 @@
+# =============================================================================
+# prod profile — fly.io read API (SPRING_PROFILES_ACTIVE=prod in fly.toml).
+# Mirrors the contract in infra/fly/README.md. Web mode (HTTP server up).
+# =============================================================================
+spring:
+  data:
+    mongodb:
+      # Index ownership stays with the scrape job/migration; the API never builds
+      # indexes in prod (prevents two-writer races against the runner).
+      auto-index-creation: false
+
+server:
+  shutdown: graceful
+
+  # Keep the embedded server thread pool modest — the machine is tiny (512 MB,
+  # shared-cpu-1x) and Cloudflare absorbs most reads.
+  tomcat:
+    threads:
+      max: 50
+      min-spare: 2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+springdoc:
+  # Swagger UI is for local/dev exploration; disable the interactive UI in prod
+  # to keep the suspended read API minimal. The raw OpenAPI doc stays available.
+  swagger-ui:
+    enabled: false

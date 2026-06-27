@@ -1,0 +1,32 @@
+{
+  "destinationId": "rome",
+  "properties": [
+    {
+      "propertyName": "Trastevere Riverside Hotel",
+      "amount": "175.00",
+      "originalAmount": "250.00",
+      "currency": "EUR",
+      "category": "GETAWAY",
+      "channel": "WEB",
+      "bookingPath": "/hotel/it/trastevere-riverside.html"
+    },
+    {
+      "propertyName": "Colosseum View Suites",
+      "amount": "320.00",
+      "originalAmount": "400.00",
+      "currency": "EUR",
+      "category": "GETAWAY",
+      "channel": "WEB",
+      "bookingPath": "/hotel/it/colosseum-view-suites.html"
+    },
+    {
+      "propertyName": "Vatican Quarter No-Deal Lodge",
+      "amount": "199.00",
+      "originalAmount": "205.00",
+      "currency": "EUR",
+      "category": "GETAWAY",
+      "channel": "WEB",
+      "bookingPath": "/hotel/it/vatican-quarter-lodge.html"
+    }
+  ]
+}
