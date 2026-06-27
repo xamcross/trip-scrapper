@@ -51,3 +51,8 @@ out/
 playwright-report/
 test-results/
 .cache/
+
+# delivery artifacts (transfer only — never commit)
+*.bundle
+*.tar.gz
+tripscrapper-push/

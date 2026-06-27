@@ -1,0 +1,28 @@
+# =============================================================================
+# canary profile (TS-211) — one-destination LIVE parse check, then exit.
+#   java -jar app.jar --spring.profiles.active=canary
+# Exit 0 = selectors healthy (>0 parsed); exit 1 = drift / blocked / error.
+# Needs MONGODB_URI (the shared !prod index/seed runners start first); it does
+# not write deals. Run by .github/workflows/drift-canary.yml.
+# =============================================================================
+spring:
+  main:
+    web-application-type: none
+    banner-mode: "off"
+  data:
+    mongodb:
+      auto-index-creation: false
+
+tripscrapper:
+  scrape:
+    # The canary tests the LIVE adapter by design.
+    source: ${SCRAPE_SOURCE:bookingcom}
+    headless: ${SCRAPE_HEADLESS:true}
+    # Small — we only need a parse signal, not a full page.
+    max-properties: ${CANARY_MAX_PROPERTIES:10}
+
+canary:
+  destination-id: ${CANARY_DESTINATION_ID:paris}
+  booking-dest-id: ${CANARY_BOOKING_DEST_ID:-1456928}
+  destination-name: ${CANARY_DESTINATION_NAME:Paris}
+  country: ${CANARY_COUNTRY:France}

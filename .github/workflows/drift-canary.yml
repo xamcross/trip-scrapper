@@ -1,0 +1,67 @@
+# =============================================================================
+# drift-canary.yml — TS-211 selector-drift early warning.
+# Low cadence (Mon/Wed/Fri). Runs the LIVE booking.com adapter against ONE
+# destination's next weekend and FAILS if 0 properties parse or it's blocked.
+# A failed run notifies via GitHub's default failed-workflow email (add a
+# Slack/webhook step below if you want push alerts).
+# Requires the MONGODB_URI secret (the shared index/seed runners start first).
+# =============================================================================
+name: Drift canary
+
+on:
+  schedule:
+    - cron: '0 6 * * 1,3,5'   # Mon/Wed/Fri 06:00 UTC — low cadence
+  workflow_dispatch:
+
+concurrency:
+  group: drift-canary
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  canary:
+    name: booking.com selector canary
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Restore Maven cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Restore Playwright browser cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('backend/pom.xml') }}
+
+      - name: Set up Java 25 (Temurin)
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: temurin
+
+      - name: Build jar
+        working-directory: backend
+        run: mvn -B -q -DskipTests package
+
+      - name: Install Playwright Chromium
+        working-directory: backend
+        run: |
+          mvn -B exec:java \
+            -Dexec.mainClass=com.microsoft.playwright.CLI \
+            -Dexec.args="install --with-deps chromium"
+
+      - name: Run drift canary (fails on selector drift / block)
+        working-directory: backend
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: |
+          java -XX:+UseSerialGC -jar target/*.jar --spring.profiles.active=canary
