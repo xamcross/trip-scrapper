@@ -71,4 +71,4 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # wrangler pages deploy <directory> --project-name <name>
           # Adjust the output directory to match your Angular build output.
-          command: pages deploy frontend/dist --project-name=tripscrapper
+          command: pages deploy frontend/dist/frontend/browser --project-name=tripscrapper

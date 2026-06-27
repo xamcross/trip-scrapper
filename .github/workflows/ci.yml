@@ -97,7 +97,7 @@ jobs:
 
       - name: Unit tests (headless Chrome)
         working-directory: frontend
-        run: npm test -- --watch=false --browsers=ChromeHeadless
+        run: npm test
 
   # ---------------------------------------------------------------------------
   # Secret scan — gitleaks across the entire repo on every trigger
