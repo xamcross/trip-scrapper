@@ -1,0 +1,68 @@
+# ============================================================================
+# TripScrapper — backend READ API (fly.io)  ·  CHEAPEST viable provisioning
+# ----------------------------------------------------------------------------
+# KEY PRINCIPLE (given the 4-hour daily job):
+#   The 4h scrape does NOT run on this machine. It runs on the free GitHub
+#   Actions runner and writes to MongoDB Atlas directly, so this machine is a
+#   tiny, stateless read-API that stays SUSPENDED (≈$0 CPU/RAM) except for the
+#   rare cache-missed dashboard read. Cloudflare caches reads in front of it
+#   AND enforces HTTPS (set the CF SSL mode to Full/Strict + Always-Use-HTTPS).
+#
+# Cost levers baked in:
+#   - scale-to-zero (auto_stop "suspend" + min_machines_running 0)
+#   - smallest shared-CPU preset, single machine (--ha=false at deploy)
+#   - stateless: NO volume          - shared IPv4 (free), never dedicated (~$2/mo)
+#   - single EU region near Atlas   - Cloudflare cache in front
+#   NOTE: a stopped/suspended machine is $0 CPU/RAM but still bills ~$0.05–0.10/mo
+#         for its root-filesystem image  →  realistic total ≈ $0–2/month.
+#
+# Build & deploy via ../fly/provision-and-deploy.sh (passes --dockerfile +
+# --config from the repo root, so the Docker build context is the whole repo).
+# ============================================================================
+
+app            = "tripscrapper-api"
+primary_region = "cdg"            # Paris; co-locate with the Atlas EU region
+
+# Graceful shutdown needs BOTH the signal here AND Spring config (see README):
+#   server.shutdown=graceful  +  spring.lifecycle.timeout-per-shutdown-phase=20s
+# SIGTERM alone is NOT graceful in Spring Boot.
+kill_signal  = "SIGTERM"
+kill_timeout = 30                 # integer seconds (top-level form)
+
+[env]
+  SPRING_PROFILES_ACTIVE = "prod"
+  SERVER_PORT            = "8080"
+  # Keep the JVM inside the small container. (MONGODB_URI is a SECRET, not here.)
+  # 60% of 512mb ≈ 307mb heap, leaving room for metaspace/threads/Netty off-heap.
+  JAVA_TOOL_OPTIONS = "-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
+
+[http_service]
+  internal_port        = 8080
+  auto_stop_machines   = "suspend"  # ≈sub-second resume; change to "stop" if the
+                                     # machine type can't suspend. Both = $0 while idle.
+  auto_start_machines  = true        # wake automatically on an incoming request
+  min_machines_running = 0           # scale-to-zero: no always-on machine
+  # No force_https here on purpose: Cloudflare terminates/enforces HTTPS, and a fly
+  # edge 301 would make the plain-HTTP health check below fail on wake.
+
+  [http_service.concurrency]
+    type       = "requests"
+    soft_limit = 20                  # low limits => proxy idles & suspends the machine quickly
+    hard_limit = 25
+
+  # Aggregate health (includes the Mongo indicator). Runs ONLY while the machine
+  # is running, so it never keeps a suspended machine awake. Generous grace for
+  # JVM cold start. Requires actuator health exposed UNAUTHENTICATED (see README).
+  [[http_service.checks]]
+    method       = "GET"
+    path         = "/actuator/health"
+    interval     = "30s"
+    timeout      = "5s"
+    grace_period = "30s"
+
+# Smallest shared-CPU preset. 512mb is the safe floor for a JVM Spring Boot app.
+# >>> If TS-501 ships a GraalVM native image, set memory = "256mb" for a lower
+#     per-second rate + ~50ms cold start. Do NOT run the JVM in 256mb. <<<
+[[vm]]
+  size   = "shared-cpu-1x"
+  memory = "512mb"

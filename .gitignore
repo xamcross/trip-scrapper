@@ -1,0 +1,53 @@
+# ---- Java / Maven (backend, scraper) ----
+target/
+*.class
+*.jar
+*.war
+!**/.mvn/wrapper/maven-wrapper.jar
+*.log
+hs_err_pid*
+.mvn/timing.properties
+
+# ---- Node / Angular (frontend) ----
+node_modules/
+dist/
+.angular/
+*.tsbuildinfo
+coverage/
+npm-debug.log*
+yarn-error.log*
+.pnpm-store/
+
+# ---- Env & secrets (NEVER commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+application-local.properties
+application-local.yml
+
+# ---- IDE / editors ----
+.idea/
+*.iml
+.vscode/
+*.swp
+.project
+.classpath
+.settings/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- Build / tmp ----
+/tmp/
+*.tmp
+build/
+out/
+
+# ---- Playwright (scraper) ----
+playwright-report/
+test-results/
+.cache/
