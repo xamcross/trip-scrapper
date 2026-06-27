@@ -1,0 +1,122 @@
+# =============================================================================
+# ci.yml — Pull-request + push-to-main continuous integration
+#
+# Jobs:
+#   backend   — compile + test (Maven / Java 25 Temurin)
+#   frontend  — build + headless unit tests (Node 22 / Angular 22)
+#   secret-scan — gitleaks secret detection
+#
+# Action versions (verified June 2026):
+#   actions/checkout@v7          — latest major (v7 blocks unsafe PR checkouts)
+#   actions/setup-java@v5        — latest major (v5.2.0 as of Jun 2026)
+#   actions/setup-node@v4        — latest stable major (node24-compatible builds)
+#   actions/cache@v4             — latest major (new cache-service v2 API)
+#   gitleaks/gitleaks-action@v3  — latest major (Node 24 runtime, no input changes)
+# =============================================================================
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+# Cancel superseded runs on the same branch to save minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Backend: compile + full test suite
+  # ---------------------------------------------------------------------------
+  backend:
+    name: Backend (Java 25 / Maven)
+    runs-on: ubuntu-latest
+
+    # Only run when backend or shared infra files change.
+    # On PRs this fires for any change; on push we rely on path filters.
+    # Path filters on PRs require the push trigger too — kept broad here so
+    # the job always runs on PRs (good for safety) but uses concurrency to
+    # avoid wasted minutes on unrelated pushes.
+    if: |
+      github.event_name == 'pull_request' ||
+      contains(toJSON(github.event.commits.*.modified), 'backend/') ||
+      contains(toJSON(github.event.commits.*.added), 'backend/')
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java 25 (Temurin)
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: temurin
+          # Built-in Maven cache — hashes pom.xml automatically.
+          cache: maven
+
+      - name: Build and test
+        working-directory: backend
+        # -B  = batch (no ANSI progress)
+        # -q  = quiet (show only warnings/errors + test failures)
+        # verify includes compile + test + integration-test phases
+        run: mvn -B -q verify
+
+  # ---------------------------------------------------------------------------
+  # Frontend: build + headless unit tests
+  # ---------------------------------------------------------------------------
+  frontend:
+    name: Frontend (Node 22 / Angular 22)
+    runs-on: ubuntu-latest
+
+    if: |
+      github.event_name == 'pull_request' ||
+      contains(toJSON(github.event.commits.*.modified), 'frontend/') ||
+      contains(toJSON(github.event.commits.*.added), 'frontend/')
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+
+      - name: Unit tests (headless Chrome)
+        working-directory: frontend
+        run: npm test -- --watch=false --browsers=ChromeHeadless
+
+  # ---------------------------------------------------------------------------
+  # Secret scan — gitleaks across the entire repo on every trigger
+  # ---------------------------------------------------------------------------
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    # Run unconditionally — secret scans should never be skipped.
+
+    steps:
+      - name: Checkout (full history for gitleaks)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0      # gitleaks scans the full git history
+
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # GITLEAKS_LICENSE is only required for private repos using the paid
+          # plan.  For public repos this env var is not needed.
+          # GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

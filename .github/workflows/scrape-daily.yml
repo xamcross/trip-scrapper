@@ -1,0 +1,126 @@
+# =============================================================================
+# scrape-daily.yml — Daily automated scrape job (runs on the GitHub runner)
+#
+# ARCHITECTURE NOTE (from BACKLOG.md / infra/fly/README.md):
+#   The ≤4-hour scrape runs HERE, on the free GitHub Actions runner, and
+#   writes directly to MongoDB Atlas.  The fly.io machine is NEVER woken for
+#   ingestion — keeping it suspended (≈$0) is a load-bearing cost constraint.
+#   Do NOT move this job onto the fly machine.
+#
+# Schedule:
+#   03:00 Europe/Brussels = 02:00 UTC (winter/CET) / 01:00 UTC (summer/CEST).
+#   GitHub Actions cron is always UTC.  Because DST shifts by one hour, we
+#   pick 02:00 UTC — this fires at 03:00 CET and 04:00 CEST.  If you need
+#   exact 03:00 CEST alignment in summer, add a second cron '0 1 * * *' and
+#   gate on the month, or use a workflow_dispatch with a time input.
+#   The run itself takes up to ~4 hours, so the latest it can finish is ~06:00
+#   Brussels time — well before the working day.
+#
+# Run-lock (TS-207):
+#   The Spring Boot scraper acquires a Mongo-based run-lock (findAndModify
+#   lease) at startup. If a previous run is still holding the lock (e.g. a
+#   duplicate cron fire, a manual dispatch that overlapped), the new JVM exits
+#   cleanly.  The GitHub job will then appear as "succeeded with 0 work done"
+#   rather than failing — which is correct; the real run is still in progress.
+#
+# Deliberate pacing:
+#   The scraper is intentionally slow (per-request delay/jitter, TS-206) to
+#   reduce bot-detection risk on booking.com.  The 300-minute job timeout
+#   gives it the full ≤4h budget while staying under the 6h GitHub cap.
+#
+# Required GitHub secret:
+#   MONGODB_URI — Atlas connection string (with credentials).  Must include
+#                 pool params: ?maxPoolSize=5&minPoolSize=0&maxIdleTimeMS=60000
+#                 Never commit this value.
+#
+# Action versions (verified June 2026):
+#   actions/checkout@v7    — latest major
+#   actions/setup-java@v5  — latest major
+#   actions/cache@v4       — latest major (new cache-service v2 API)
+# =============================================================================
+
+name: Daily scrape
+
+on:
+  # 02:00 UTC daily ≈ 03:00 CET / 04:00 CEST (Europe/Brussels).
+  # GitHub cron best-effort: may fire a few minutes late; the run-lock prevents
+  # overlap if a prior run is still active.
+  schedule:
+    - cron: '0 2 * * *'
+
+  # Manual trigger — useful for an immediate "run now" without waiting for cron.
+  # workflow_dispatch also lets you re-run after a scrape failure (TS-606).
+  workflow_dispatch:
+
+# Never cancel a running scrape — partial ingestion is worse than a queued run.
+# A new dispatch while the job is running will queue and then immediately exit
+# via the run-lock.
+concurrency:
+  group: scrape-daily
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    name: Run daily scrape
+    runs-on: ubuntu-latest
+
+    # Hard cap at 5 hours (300 min) — the scraper's own pacing targets ≤4h,
+    # but we give an extra hour of buffer before the 6h GitHub runner limit.
+    timeout-minutes: 300
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # -----------------------------------------------------------------------
+      # Cache Maven local repository.
+      # Key is hashed on pom.xml so a dependency change busts the cache.
+      # -----------------------------------------------------------------------
+      - name: Restore Maven cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Set up Java 25 (Temurin)
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: temurin
+          # Do NOT use the built-in Maven cache here — we manage it manually
+          # above so the cache step is separate and visible in the job summary.
+
+      - name: Build jar (skip tests — scrape job, not CI)
+        working-directory: backend
+        run: mvn -B -q -DskipTests package
+
+      # -----------------------------------------------------------------------
+      # Run the scraper.
+      #
+      # --spring.profiles.active=scrape  activates the Spring profile that
+      #   enables the ingestion entry-point and disables the web server so the
+      #   JVM exits cleanly after the run (rather than staying alive as an API).
+      #
+      # MONGODB_URI is injected from the GitHub encrypted secret.  It is NOT
+      # echoed in logs because GitHub Actions automatically masks secret values.
+      #
+      # The run-lock prevents a duplicate concurrent fire from double-scraping.
+      # The job is intentionally slow (TS-206 polite rate limiting) — do NOT
+      # add --no-wait or remove sleep/jitter from the scraper implementation.
+      # -----------------------------------------------------------------------
+      - name: Run scraper
+        working-directory: backend
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          # Spring picks up SPRING_PROFILES_ACTIVE as the active profile.
+          SPRING_PROFILES_ACTIVE: scrape
+        run: |
+          java \
+            -XX:MaxRAMPercentage=75 \
+            -XX:+UseSerialGC \
+            -XX:+ExitOnOutOfMemoryError \
+            -Djava.security.egd=file:/dev/./urandom \
+            -jar target/*.jar \
+            --spring.profiles.active=scrape

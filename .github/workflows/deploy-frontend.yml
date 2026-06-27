@@ -1,0 +1,74 @@
+# =============================================================================
+# deploy-frontend.yml — Deploy Angular frontend to Cloudflare Pages
+#
+# Triggers on push to main when frontend files change.
+# Builds the Angular app (npm ci + npm run build → dist/) and deploys to
+# Cloudflare Pages via wrangler-action.
+#
+# MVP URL: the free *.pages.dev domain (no custom domain yet — TS-504).
+# Preview deploys on PRs are NOT wired here; Cloudflare Pages can do them
+# automatically if you connect the repo directly in the CF dashboard — that
+# path requires no workflow. Add a separate `on: pull_request` job if you
+# prefer runner-based previews.
+#
+# Required GitHub secrets:
+#   CLOUDFLARE_API_TOKEN   — CF API token with "Cloudflare Pages: Edit" permission
+#                            (scoped to your account, least-privilege).
+#   CLOUDFLARE_ACCOUNT_ID  — your CF account ID (found in CF dashboard sidebar).
+#
+# Action versions (verified June 2026):
+#   actions/checkout@v7              — latest major
+#   actions/setup-node@v4            — latest stable major
+#   cloudflare/wrangler-action@v4    — latest major (released May 2026);
+#                                      defaults to Wrangler v4.
+# =============================================================================
+
+name: Deploy frontend to Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'frontend/**'
+
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false   # queue: every merge to main should be deployed
+
+jobs:
+  deploy:
+    name: Build + deploy to Cloudflare Pages
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build Angular app
+        working-directory: frontend
+        run: npm run build
+        # Angular CLI outputs to dist/<project-name>/ by default.
+        # Adjust --output-path in angular.json if your project name differs,
+        # or override with: npm run build -- --output-path=dist/tripscrapper
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # wrangler pages deploy <directory> --project-name <name>
+          # Adjust the output directory to match your Angular build output.
+          command: pages deploy frontend/dist --project-name=tripscrapper
