@@ -86,4 +86,6 @@ public class DealQueryService {
         if (!and.isEmpty()) {
             criteria.andOperator(and.toArray(new Criteria[0]));
         }
-        return criteri
+        return criteria;
+    }
+}
